@@ -1,0 +1,606 @@
+import { Palette } from "std-widgets.slint";
+import { Button, Glyph, Label, Note, Ring, Toggle, Words } from "parts.slint";
+import { Theme } from "theme.slint";
+
+export { Theme }
+
+export struct Key {
+    label: string,
+    // What it types, or a command if it starts with a colon.
+    types: string,
+    name: string,
+    // "digit", "sign", "main" or "small"
+    look: string,
+}
+
+export struct Past {
+    sum: string,
+    answer: string,
+}
+
+// One line of the list that things are picked from.
+export struct Pick {
+    title: string,
+    note: string,
+    end: string,
+}
+
+export struct Input {
+    title: string,
+    text: string,
+}
+
+component IconButton inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <bool> on;
+    callback clicked;
+    width: Theme.size-button;
+    height: Theme.size-button;
+    border-radius: Theme.radius-control;
+    background: press.has-hover || on ? Theme.raise2 : transparent;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { root.clicked(); }
+    Glyph { name: root.icon; tint: root.on ? Theme.accent : Theme.fg; }
+    press := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    keys := FocusScope {
+        width: 0;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) { root.clicked(); return accept; }
+            return reject;
+        }
+    }
+    Ring { shown: keys.has-focus; corner: root.border-radius; around-width: root.width; around-height: root.height; }
+}
+
+component Pad inherits Rectangle {
+    in property <Key> key;
+    in property <bool> on;
+    callback clicked;
+    horizontal-stretch: 1;
+    min-width: 0;
+    preferred-width: 0;
+    property <length> full: key.look == "small" ? Theme.size-button : Theme.size-field;
+    // In a low window the keys get lower before anything is cut off.
+    min-height: Theme.text-heading * 1.3;
+    preferred-height: full;
+    max-height: full;
+    vertical-stretch: 0;
+    border-radius: Theme.radius-control;
+    background: key.look == "main" ? (press.has-hover ? Theme.accent.mix(Theme.fg, 85%) : Theme.accent)
+        : press.pressed || on || (press.has-hover && key.look != "sign") ? Theme.raise2
+        : press.has-hover ? Theme.button-hover
+        : key.look == "sign" ? Theme.raise2 : Theme.raise;
+    accessible-role: button;
+    accessible-label: key.name;
+    accessible-action-default => { root.clicked(); }
+    Words {
+        width: 100%;
+        height: 100%;
+        horizontal-alignment: center;
+        text: root.key.label;
+        wrap: no-wrap;
+        overflow: elide;
+        color: root.key.look == "main" ? Theme.on : root.on ? Theme.accent : Theme.fg;
+        font-size: root.key.look == "small" ? Theme.text-body : Theme.text-heading;
+    }
+    press := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// A single line that scrolls sideways with its cursor.
+component Line inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> placeholder;
+    in property <length> size: Theme.text-input;
+    in property <length> inset: Theme.space-wide;
+    in property <InputType> kind <=> input.input-type;
+    out property <int> cursor: input.cursor-position-byte-offset;
+    out property <int> anchor: input.anchor-position-byte-offset;
+    out property <bool> has-focus: input.has-focus;
+    callback edited;
+    callback accepted;
+    callback pressed(KeyEvent) -> EventResult;
+    public function take-focus() { input.focus(); }
+    public function select(from: int, to: int) { input.set-selection-offsets(from, to); }
+    clip: true;
+    accessible-role: none;
+    view := Rectangle {
+        x: root.inset;
+        width: parent.width - 2 * root.inset;
+        clip: true;
+        input := TextInput {
+            property <length> shift;
+            x: min(0px, max(shift, parent.width - self.width));
+            width: max(parent.width, self.preferred-width + Theme.space-tight);
+            height: 100%;
+            single-line: true;
+            vertical-alignment: center;
+            color: Theme.fg;
+            font-family: Theme.font;
+            font-size: root.size;
+            selection-background-color: Theme.accent;
+            selection-foreground-color: Theme.on;
+            text-cursor-width: Theme.text-cursor;
+            accessible-label: root.placeholder;
+            edited => { root.edited(); }
+            accepted => { root.accepted(); }
+            key-pressed(event) => { return root.pressed(event); }
+            cursor-position-changed(at) => {
+                if (at.x + self.x < 0) { self.shift = -at.x; }
+                else if (at.x + self.x > view.width - Theme.space-tight) { self.shift = view.width - Theme.space-tight - at.x; }
+            }
+        }
+    }
+    if input.text == "": Words {
+        x: root.inset;
+        width: parent.width - 2 * root.inset;
+        text: root.placeholder;
+        color: Theme.mute;
+        font-size: root.size;
+        wrap: no-wrap;
+        overflow: elide;
+    }
+}
+
+component SmallField inherits Rectangle {
+    in-out property <string> text <=> line.text;
+    in property <string> placeholder;
+    callback edited;
+    callback accepted;
+    public function take-focus() { line.take-focus(); }
+    height: Theme.size-button;
+    border-radius: Theme.radius-control;
+    background: Theme.raise;
+    border-width: line.has-focus ? Theme.border-thin : Theme.border-none;
+    border-color: Theme.accent;
+    line := Line {
+        placeholder: root.placeholder;
+        size: Theme.text-body;
+        inset: Theme.space-large;
+        edited => { root.edited(); }
+        accepted => { root.accepted(); }
+        pressed(event) => { return reject; }
+    }
+}
+
+// A few choices next to each other.
+component Options inherits HorizontalLayout {
+    in property <[string]> options;
+    in property <int> chosen;
+    callback choose(int);
+    spacing: Theme.space-tight;
+    alignment: start;
+    for text[n] in root.options: Button {
+        text: text;
+        primary: n == root.chosen;
+        clicked => { root.choose(n); }
+    }
+}
+
+export component Calculator inherits Window {
+    in-out property <int> mode;
+    in property <[[Key]]> extra;
+    in property <[[Key]]> pad;
+    in property <bool> inverse;
+    in property <[Past]> past;
+    in-out property <string> sum <=> entry.text;
+    in property <string> answer;
+    in property <string> about;
+    in property <string> problem;
+
+    in property <[bool]> bits;
+    in property <int> base;
+    in property <int> word;
+    in property <int> angle;
+    in property <int> form;
+    in property <int> places;
+    in property <bool> groups;
+    in property <bool> zeroes;
+
+    in property <string> unit-kind;
+    in property <string> unit-from;
+    in property <string> unit-to;
+
+    in property <string> money-title;
+    in property <[Input]> money;
+
+    // The list that is over everything: its name, or nothing.
+    in-out property <string> list;
+    in property <[Pick]> picks;
+    in-out property <int> picked;
+    in-out property <string> search <=> searching.text;
+
+    out property <int> cursor: entry.cursor;
+    out property <int> anchor: entry.anchor;
+
+    callback press(string);
+    callback changed;
+    callback solve;
+    callback set(string, int);
+    callback older(bool);
+    callback reuse(int, bool);
+    callback flip-bit(int);
+    callback open-list(string);
+    callback filter;
+    callback pick(int);
+    callback money-changed(int, string);
+    callback money-solve;
+
+    property <bool> settings;
+    // The widest digit is about 0.6 of the height of its line.
+    property <length> answer-size: clamp((root.width - 2 * Theme.space-section) / max(1, answer.character-count) / 0.62, Theme.text-heading, Theme.text-display);
+
+    title: "Calculator";
+    icon: @image-url("../../../data/breadcalc.svg");
+    background: Theme.bg;
+    default-font-family: Theme.font;
+    min-width: 420px;
+    min-height: 440px;
+    preferred-width: 440px;
+    preferred-height: 720px;
+
+    public function type-at(from: int, to: int) {
+        entry.select(from, to);
+        entry.take-focus();
+    }
+    public function begin() { entry.take-focus(); }
+    public function begin-list() { searching.take-focus(); }
+    public function match-tone() {
+        Palette.color-scheme = Theme.day ? ColorScheme.light : ColorScheme.dark;
+    }
+    function shut() {
+        root.list = "";
+        root.settings = false;
+        entry.take-focus();
+    }
+
+    VerticalLayout {
+        width: min(root.width, Theme.page-width);
+        x: (root.width - self.width) / 2;
+        padding: root.width < 440px ? Theme.space-base : Theme.space-section;
+        padding-top: Theme.space-wider;
+        spacing: Theme.space-base;
+
+        HorizontalLayout {
+            spacing: Theme.space-tight;
+            for text[n] in ["Basic", "Science", "Bits", "Money", "Units"]: Button {
+                text: text;
+                primary: root.mode == n;
+                clicked => { root.set("mode", n); entry.take-focus(); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            IconButton { icon: "sum"; label: "Functions and constants"; clicked => { root.open-list("names"); } }
+            IconButton {
+                icon: "tune";
+                label: "Settings";
+                on: root.settings;
+                clicked => { root.settings = !root.settings; }
+            }
+        }
+
+        if root.settings: Rectangle {
+            border-radius: Theme.radius-card;
+            background: Theme.raise;
+            VerticalLayout {
+                padding: Theme.space-wider;
+                spacing: Theme.space-snug;
+                Label { text: "Angles"; }
+                Options { options: ["Degrees", "Radians", "Gradians"]; chosen: root.angle; choose(n) => { root.set("angle", n); } }
+                Label { text: "Numbers"; }
+                Options { options: ["Auto", "Plain", "Powers", "In threes"]; chosen: root.form; choose(n) => { root.set("form", n); } }
+                HorizontalLayout {
+                    spacing: Theme.space-base;
+                    Words { text: "Digits behind the point"; horizontal-stretch: 1; }
+                    Button { text: "−"; enabled: root.places > 0; clicked => { root.set("places", root.places - 1); } }
+                    Words { text: root.places; min-width: Theme.space-gutter; horizontal-alignment: center; }
+                    Button { text: "+"; enabled: root.places < 60; clicked => { root.set("places", root.places + 1); } }
+                }
+                group := Toggle {
+                    text: "Group digits";
+                    note: "1,234,567";
+                    on: root.groups;
+                    changed on => { if (self.on != root.groups) { root.set("groups", self.on ? 1 : 0); } }
+                }
+                zero := Toggle {
+                    text: "Keep zeroes at the end";
+                    note: "2.500000000";
+                    on: root.zeroes;
+                    changed on => { if (self.on != root.zeroes) { root.set("zeroes", self.on ? 1 : 0); } }
+                }
+            }
+        }
+
+        // The newest is at the bottom, next to the sum.
+        past-list := Flickable {
+            property <length> step: Theme.touch-target;
+            property <length> all: root.past.length * step;
+            property <length> above: max(0px, self.height - all);
+            function down() { self.content-y = min(0px, self.height - self.content-height); }
+            changed all => { self.down(); }
+            changed height => { self.down(); }
+            init => { self.down(); }
+            vertical-stretch: 1;
+            min-height: 0px;
+            preferred-height: 0px;
+            content-width: self.width;
+            content-height: max(self.height, self.all);
+            if root.past.length == 0: Note {
+                y: past-list.height - self.height;
+                width: past-list.width;
+                text: "What you work out is kept here.";
+                horizontal-alignment: right;
+            }
+            for line[n] in root.past: Rectangle {
+                y: past-list.above + n * past-list.step;
+                width: past-list.width;
+                height: past-list.step;
+                border-radius: Theme.radius-tile;
+                background: over.has-hover ? Theme.raise : transparent;
+                accessible-role: button;
+                accessible-label: line.sum + " = " + line.answer;
+                accessible-action-default => { root.reuse(n, false); }
+                over := TouchArea {
+                    mouse-cursor: pointer;
+                    // The left half brings the sum back, the right the answer.
+                    clicked => { root.reuse(n, self.mouse-x < self.width / 2); }
+                }
+                HorizontalLayout {
+                    padding: Theme.space-snug;
+                    spacing: Theme.space-large;
+                    Note { text: line.sum; horizontal-stretch: 1; min-width: 0; preferred-width: 0; wrap: no-wrap; overflow: elide; }
+                    Words { text: line.answer; max-width: past-list.width * 0.6; wrap: no-wrap; overflow: elide; horizontal-alignment: right; }
+                }
+            }
+        }
+
+        if root.mode == 4: HorizontalLayout {
+            spacing: Theme.space-tight;
+            Button { text: root.unit-kind; clicked => { root.open-list("kind"); } }
+            Rectangle { horizontal-stretch: 1; }
+            Button { text: root.unit-from; clicked => { root.open-list("from"); } }
+            IconButton { icon: "swap"; label: "Swap the units"; clicked => { root.press(":swap"); } }
+            Button { text: root.unit-to; clicked => { root.open-list("to"); } }
+        }
+
+        Rectangle {
+            height: Theme.size-field;
+            border-radius: Theme.radius-card;
+            background: Theme.raise;
+            entry := Line {
+                placeholder: root.mode == 4 ? "An amount" : "A sum, such as 20% of 80 or 5 ft to cm";
+                edited => { root.changed(); }
+                accepted => { root.solve(); }
+                pressed(event) => {
+                    if (event.text == Key.Escape) {
+                        if (root.settings) { root.settings = false; } else { root.press(":clear"); }
+                        return accept;
+                    }
+                    if (event.text == Key.UpArrow) { root.older(true); return accept; }
+                    if (event.text == Key.DownArrow) { root.older(false); return accept; }
+                    if (event.modifiers.control) {
+                        if (event.text == "r") { root.press("√"); return accept; }
+                        if (event.text == "p") { root.press("π"); return accept; }
+                        if (event.text == "f") { root.press(":factor"); return accept; }
+                        if (event.text == "k") { root.open-list("names"); return accept; }
+                        if (event.text == "2") { root.press("²"); return accept; }
+                        if (event.text == "3") { root.press("³"); return accept; }
+                        if (event.text == "i") { root.press("⁻¹"); return accept; }
+                        return reject;
+                    }
+                    if (event.modifiers.alt) {
+                        if (event.text >= "1" && event.text <= "5" && event.text.character-count == 1) {
+                            root.set("mode", event.text.to-float() - 1);
+                            return accept;
+                        }
+                        return reject;
+                    }
+                    if (event.text == "*") { root.press("×"); return accept; }
+                    if (event.text == "/") { root.press("÷"); return accept; }
+                    if (event.text == "-") { root.press("−"); return accept; }
+                    if (event.text == "+" || event.text == "^" || event.text == "%" || event.text == "!") {
+                        root.press(event.text);
+                        return accept;
+                    }
+                    if (event.text == "=" && root.mode != 1) { root.press("="); return accept; }
+                    return reject;
+                }
+            }
+        }
+
+        Rectangle {
+            height: Theme.text-display * 1.25;
+            accessible-role: text;
+            accessible-label: root.answer;
+            Words {
+                width: 100%;
+                height: 100%;
+                text: root.answer;
+                horizontal-alignment: right;
+                font-size: root.answer-size;
+                wrap: no-wrap;
+                overflow: elide;
+            }
+            TouchArea {
+                enabled: root.answer != "";
+                mouse-cursor: self.enabled ? pointer : default;
+                clicked => { root.press(":copy"); }
+            }
+        }
+        Note {
+            text: root.problem != "" ? root.problem : root.about;
+            color: root.problem != "" ? Theme.amber : Theme.mute;
+            horizontal-alignment: right;
+            min-height: Theme.text-note * 1.4;
+        }
+
+        if root.mode == 2: VerticalLayout {
+            spacing: Theme.space-snug;
+            HorizontalLayout {
+                spacing: Theme.space-tight;
+                Options {
+                    options: ["Bin", "Oct", "Dec", "Hex"];
+                    chosen: root.base == 2 ? 0 : root.base == 8 ? 1 : root.base == 10 ? 2 : 3;
+                    choose(n) => { root.set("base", n == 0 ? 2 : n == 1 ? 8 : n == 2 ? 10 : 16); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                Button {
+                    text: root.word + " bits";
+                    clicked => { root.set("word", root.word == 64 ? 8 : root.word * 2); }
+                }
+            }
+            if root.bits.length > 0: VerticalLayout {
+                spacing: Theme.space-adjacent;
+                for row in root.word <= 16 ? 1 : root.word / 16: HorizontalLayout {
+                    property <int> top: root.word - row * 16 - 1;
+                    spacing: Theme.space-adjacent;
+                    Note { text: top; min-width: Theme.space-gutter; wrap: no-wrap; }
+                    for n in min(16, root.word): Rectangle {
+                        property <int> place: top - n;
+                        property <bool> set: root.bits[place];
+                        horizontal-stretch: 1;
+                        min-width: 0;
+                        preferred-width: 0;
+                        height: Theme.space-gutter;
+                        border-radius: Theme.radius-mark;
+                        background: set ? Theme.accent : Theme.raise;
+                        accessible-role: button;
+                        accessible-label: "Bit " + place;
+                        accessible-checkable: true;
+                        accessible-checked: set;
+                        accessible-action-default => { root.flip-bit(place); }
+                        Note {
+                            width: 100%;
+                            height: 100%;
+                            horizontal-alignment: center;
+                            text: set ? "1" : "0";
+                            color: set ? Theme.on : Theme.mute;
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.flip-bit(place); }
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.mode == 3: VerticalLayout {
+            spacing: Theme.space-base;
+            HorizontalLayout {
+                alignment: start;
+                Button { text: root.money-title; clicked => { root.open-list("money"); } }
+            }
+            for input[n] in root.money: HorizontalLayout {
+                spacing: Theme.space-wider;
+                Words { text: input.title; horizontal-stretch: 1; }
+                SmallField {
+                    width: 60%;
+                    text: input.text;
+                    placeholder: input.title;
+                    edited => { root.money-changed(n, self.text); }
+                    accepted => { root.money-solve(); }
+                }
+            }
+            HorizontalLayout {
+                alignment: end;
+                Button { text: "Work it out"; primary: true; clicked => { root.money-solve(); } }
+            }
+        }
+
+        for row in root.extra: HorizontalLayout {
+            spacing: Theme.space-tight;
+            for key in row: Pad {
+                key: key;
+                on: key.types == ":inverse" && root.inverse;
+                clicked => { root.press(key.types); }
+            }
+        }
+        // A window too low for both has only the keys that are hard to type.
+        for row in root.height < (root.mode == 2 ? 680px : root.mode == 1 ? 580px : 0px) ? [] : root.pad: HorizontalLayout {
+            spacing: Theme.space-tight;
+            for key in row: Pad {
+                key: key;
+                clicked => { root.press(key.types); }
+            }
+        }
+    }
+
+    // What is picked from a long list is found by typing.
+    Rectangle {
+        visible: root.list != "";
+        background: Theme.bg;
+        TouchArea { }
+        VerticalLayout {
+            width: min(root.width, Theme.page-width);
+            x: (root.width - self.width) / 2;
+            padding: Theme.space-section;
+            padding-top: Theme.space-wider;
+            spacing: Theme.space-wider;
+            HorizontalLayout {
+                spacing: Theme.space-base;
+                Rectangle {
+                    height: Theme.size-field;
+                    horizontal-stretch: 1;
+                    border-radius: Theme.radius-card;
+                    background: Theme.raise;
+                    searching := Line {
+                        placeholder: root.list == "names" ? "Find a function or constant" : "Find";
+                        edited => { root.filter(); picks-list.show(0); }
+                        accepted => { if (root.picks.length > 0) { root.pick(root.picked); } }
+                        pressed(event) => {
+                            if (event.text == Key.Escape) { root.shut(); return accept; }
+                            if (event.text == Key.DownArrow) { picks-list.show(root.picked + 1); return accept; }
+                            if (event.text == Key.UpArrow) { picks-list.show(root.picked - 1); return accept; }
+                            return reject;
+                        }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton { icon: "close"; label: "Close"; clicked => { root.shut(); } }
+                }
+            }
+            if root.picks.length == 0: Note { text: "Nothing is called that. Try another word."; }
+            picks-list := Flickable {
+                property <length> step: Theme.size-row + Theme.space-tight;
+                public function show(n: int) {
+                    root.picked = clamp(n, 0, max(0, root.picks.length - 1));
+                    self.content-y = clamp(self.content-y, min(0px, self.height - (root.picked + 1) * self.step), -root.picked * self.step);
+                }
+                vertical-stretch: 1;
+                content-width: self.width;
+                content-height: root.picks.length * self.step;
+                for line[n] in root.list == "" ? [] : root.picks: Rectangle {
+                    y: n * picks-list.step;
+                    width: picks-list.width;
+                    height: Theme.size-row;
+                    border-radius: Theme.radius-row;
+                    background: n == root.picked || touch.has-hover ? Theme.raise2 : transparent;
+                    accessible-role: button;
+                    accessible-label: line.title + ", " + line.note;
+                    accessible-action-default => { root.pick(n); }
+                    HorizontalLayout {
+                        padding-left: Theme.space-large;
+                        padding-right: Theme.space-large;
+                        spacing: Theme.space-wider;
+                        Words { text: line.title; wrap: no-wrap; }
+                        Note { text: line.note; horizontal-stretch: 1; min-width: 0; preferred-width: 0; wrap: no-wrap; overflow: elide; }
+                        Note { text: line.end; wrap: no-wrap; }
+                    }
+                    touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.pick(n); }
+                    }
+                }
+            }
+        }
+    }
+}

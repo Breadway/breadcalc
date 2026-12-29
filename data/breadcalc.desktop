@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+GenericName=Calculator
+Comment=Work out sums, units, money and bits
+Exec=breadcalc
+Icon=accessories-calculator
+Terminal=false
+StartupNotify=true
+StartupWMClass=breadcalc
+Categories=Utility;Calculator;
+Keywords=calculation;arithmetic;scientific;financial;units;currency;convert;
