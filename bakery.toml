@@ -1,0 +1,11 @@
+name = "breadcalc"
+description = "The calculator for Bread OS"
+binaries = ["breadcalc"]
+system_deps = ["fontconfig", "gmp", "mpfr", "libmpc", "wl-clipboard", "curl"]
+optional_system_deps = []
+bread_deps = []
+license_file = "LICENSE"
+desktop_file = "breadcalc.desktop"
+
+[install]
+post_install = []

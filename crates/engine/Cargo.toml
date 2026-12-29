@@ -1,0 +1,13 @@
+[package]
+name = "breadcalc-engine"
+description = "The sums behind breadcalc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The system's GMP, MPFR and MPC, which Arch always has for its compiler.
+gmp-mpfr-sys = { version = "1.7", default-features = false, features = ["mpc", "mpfr", "use-system-libs"] }
+rug = { version = "1.31", default-features = false, features = ["complex", "float", "integer", "rational", "std"] }
