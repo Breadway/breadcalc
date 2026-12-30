@@ -8,6 +8,9 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+# Tells breadd about a panic, for breadbug.
+bread-shared = { git = "https://git.breadway.dev/Breadway/bread", tag = "v0.8.0" }
+bread-utils = { git = "https://git.breadway.dev/Breadway/bread-ecosystem", tag = "v0.8.2", features = ["bread-client"] }
 breadcalc-engine = { path = "../engine" }
 serde_json = "1"
 slint = { version = "1.18", default-features = false, features = ["accessibility", "compat-1-2", "std", "backend-winit", "renderer-software", "software-renderer-systemfonts", "software-renderer-path"] }
