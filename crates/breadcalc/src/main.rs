@@ -658,7 +658,20 @@ fn open(sum: Option<&str>) -> Result<(), slint::PlatformError> {
     Ok(())
 }
 
+/// Let breadd know of a panic, so that the user can report it. The message stays
+/// out of it, since it can quote what the user has open.
+fn report_panics() {
+    use bread_utils::bug::panic::{Config, configure};
+    configure(Config {
+        app: "calc".into(),
+        version: Some(env!("CARGO_PKG_VERSION").into()),
+        socket: bread_shared::resolve_socket_path(),
+        include_message: false,
+    });
+}
+
 fn main() -> ExitCode {
+    report_panics();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     match args[..] {
