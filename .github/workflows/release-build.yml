@@ -33,7 +33,9 @@ jobs:
       - name: Collect the files
         run: |
           mkdir dist
+          cp target/release/breadcalc dist/breadcalc.unstripped
           cp target/release/breadcalc dist/breadcalc-x86_64
+          strip dist/breadcalc-x86_64
           (cd dist && sha256sum breadcalc-x86_64 | cut -d' ' -f1 > breadcalc-x86_64.sha256)
           cp data/breadcalc.desktop LICENSE bakery.toml dist/
       - uses: actions/upload-artifact@v4
