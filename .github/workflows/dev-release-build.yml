@@ -32,10 +32,16 @@ jobs:
           runuser -u builder -- env HOME=/home/builder cargo build --release --locked
       - name: Collect the files
         run: |
-          mkdir dist
+          mkdir dist symbols
+          cp target/release/breadcalc symbols/
           cp target/release/breadcalc dist/breadcalc-x86_64
+          strip dist/breadcalc-x86_64
           (cd dist && sha256sum breadcalc-x86_64 | cut -d' ' -f1 > breadcalc-x86_64.sha256)
           cp data/breadcalc.desktop LICENSE bakery.toml dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: breadcalc-dev-symbols
+          path: symbols/
       - uses: actions/upload-artifact@v4
         with:
           name: breadcalc-dev-binaries
