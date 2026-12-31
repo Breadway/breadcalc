@@ -88,6 +88,16 @@ const SIGNS: &[(&str, &str)] = &[
 
 const WORDS: &[&str] = &["and", "nand", "or", "nor", "xor", "xnor", "not", "mod"];
 
+/// Signs as people say them. They only count after a value, so that a name of
+/// the user's own may be the same.
+const SAID: &[(&str, &str, &str)] = &[
+    ("plus", "", "+"),
+    ("minus", "", "-"),
+    ("times", "", "*"),
+    ("multiplied", "by", "*"),
+    ("divided", "by", "/"),
+];
+
 const FRACTIONS: &[(char, i64, i64)] = &[
     ('½', 1, 2),
     ('⅓', 1, 3),
@@ -332,6 +342,24 @@ impl Lexer<'_> {
         Ok(Num::Exact(value))
     }
 
+    /// The sign that a word stands for here.
+    fn said(&mut self, name: &str, before: Option<&Token>) -> Option<&'static str> {
+        if !is_value(before) || (self.rules.known)(name) {
+            return None;
+        }
+        let (_, second, sign) = SAID.iter().find(|(w, ..)| name.eq_ignore_ascii_case(w))?;
+        if !second.is_empty() {
+            let from = self.at + self.run(self.at, char::is_whitespace);
+            let length = self.run(from, letter);
+            let next: String = self.text[from..from + length].iter().collect();
+            if !next.eq_ignore_ascii_case(second) {
+                return None;
+            }
+            self.at = from + length;
+        }
+        Some(sign)
+    }
+
     fn name(&mut self) -> String {
         let start = self.at;
         let full = self.run(start, |c| letter(c) || c.is_ascii_digit() || below(c).is_some());
@@ -348,6 +376,15 @@ impl Lexer<'_> {
         };
         self.at += length;
         take(length)
+    }
+}
+
+/// Whether something can be added to this, or taken away from it.
+fn is_value(token: Option<&Token>) -> bool {
+    match token.map(|t| &t.kind) {
+        Some(Kind::Sign(sign)) => [")", "%", "!", "|"].contains(sign),
+        Some(_) => true,
+        None => false,
     }
 }
 
@@ -403,7 +440,10 @@ pub fn lex(text: &str, rules: &Rules) -> Res<Vec<Token>> {
                 Some(word) => Kind::Sign(word),
                 // 20% of 80
                 None if name == "of" => Kind::Sign("*"),
-                None => Kind::Name(name),
+                None => match lexer.said(&name, tokens.last()) {
+                    Some(sign) => Kind::Sign(sign),
+                    None => Kind::Name(name),
+                },
             }
         } else {
             let rest: String = lexer.text[start..].iter().take(8).collect();

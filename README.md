@@ -8,7 +8,7 @@ Slint, following the Bread UI Standard and the colours of Knead or the wallpaper
 - **Exact sums.** Fractions stay fractions, so 0.1 + 0.2 is 0.3 and 1/3 × 3 is 1.
   Roots, logarithms and the like are kept to about 120 digits.
 - **Whole sums as they are written**, with the answer shown while typing:
-  `2(3+4)`, `100 + 20%`, `20% of 80`, `sin²45`, `√2`, `|3−5|`, `5!`, `2×10³`.
+  `2(3+4)`, `100 + 20%`, `20% of 80`, `12 times 12`, `sin²45`, `√2`, `|3−5|`, `5!`, `2×10³`.
 - **Science:** trigonometry in degrees, radians or gradians, complex numbers,
   statistics, combinations, primes and factors, gamma, erf, zeta and more.
 - **Bits:** bases 2, 8, 10 and 16, words of 8 to 64 bits, and bits to click on.
