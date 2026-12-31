@@ -1,4 +1,4 @@
-import { Palette } from "std-widgets.slint";
+import { AboutSlint, Palette } from "std-widgets.slint";
 import { Button, Glyph, Label, Note, Ring, Toggle, Words } from "parts.slint";
 import { Theme } from "theme.slint";
 
@@ -315,6 +315,8 @@ export component Calculator inherits Window {
                     on: root.zeroes;
                     changed on => { if (self.on != root.zeroes) { root.set("zeroes", self.on ? 1 : 0); } }
                 }
+                Label { text: "About"; }
+                AboutSlint { height: 112px; }
             }
         }
 

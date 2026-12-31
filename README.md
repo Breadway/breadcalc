@@ -43,3 +43,11 @@ listed with the reason in `crates/engine/tests/gnome.rs`.
 
 This needs GMP, MPFR, MPC and fontconfig. `crates/engine` is the sums without a
 window.
+
+## License
+
+The source code in this repository is licensed under the MIT License; see
+[LICENSE](LICENSE).
+
+Third-party components and their licences are listed in
+[THIRD_PARTY.md](THIRD_PARTY.md).
