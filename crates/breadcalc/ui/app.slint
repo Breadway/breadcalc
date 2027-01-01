@@ -1,6 +1,7 @@
 import { Palette } from "std-widgets.slint";
-import { Button, Glyph, Label, Note, Ring, Toggle, Words } from "parts.slint";
-import { Theme } from "theme.slint";
+import { Button, Glyph, IconButton, Label, Ring, Toggle } from "@bread-ui/parts.slint";
+import { WrapNote as Note, WrapWords as Words } from "@bread-ui/parts.slint";
+import { Theme } from "@bread-ui/theme.slint";
 
 export { Theme }
 
@@ -28,34 +29,6 @@ export struct Pick {
 export struct Input {
     title: string,
     text: string,
-}
-
-component IconButton inherits Rectangle {
-    in property <string> icon;
-    in property <string> label;
-    in property <bool> on;
-    callback clicked;
-    width: Theme.size-button;
-    height: Theme.size-button;
-    border-radius: Theme.radius-control;
-    background: press.has-hover || on ? Theme.raise2 : transparent;
-    accessible-role: button;
-    accessible-label: label;
-    accessible-action-default => { root.clicked(); }
-    Glyph { name: root.icon; tint: root.on ? Theme.accent : Theme.fg; }
-    press := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-    }
-    keys := FocusScope {
-        width: 0;
-        focus-on-click: false;
-        key-pressed(event) => {
-            if (event.text == " " || event.text == Key.Return) { root.clicked(); return accept; }
-            return reject;
-        }
-    }
-    Ring { shown: keys.has-focus; corner: root.border-radius; around-width: root.width; around-height: root.height; }
 }
 
 component Pad inherits Rectangle {

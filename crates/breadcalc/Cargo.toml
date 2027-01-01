@@ -8,6 +8,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+bread-ui = { git = "https://git.breadway.dev/Breadway/bread-ecosystem", tag = "bread-ui-v0.1.0" }
 breadcalc-engine = { path = "../engine" }
 serde_json = "1"
 slint = { version = "1.18", default-features = false, features = ["accessibility", "compat-1-2", "std", "backend-winit", "renderer-software", "software-renderer-systemfonts", "software-renderer-path"] }
