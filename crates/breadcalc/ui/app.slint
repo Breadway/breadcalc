@@ -1,4 +1,4 @@
-import { Palette } from "std-widgets.slint";
+import { AboutSlint, Palette } from "std-widgets.slint";
 import { Button, Glyph, IconButton, Label, Ring, Toggle } from "@bread-ui/parts.slint";
 import { WrapNote as Note, WrapWords as Words } from "@bread-ui/parts.slint";
 import { Theme } from "@bread-ui/theme.slint";
@@ -288,6 +288,8 @@ export component Calculator inherits Window {
                     on: root.zeroes;
                     changed on => { if (self.on != root.zeroes) { root.set("zeroes", self.on ? 1 : 0); } }
                 }
+                Label { text: "About"; }
+                AboutSlint { height: 112px; }
             }
         }
 
