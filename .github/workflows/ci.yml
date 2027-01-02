@@ -17,4 +17,4 @@ concurrency:
 
 jobs:
   check:
-    uses: Breadway/ci/.github/workflows/check.yml@v1
+    uses: Breadway/ci/.github/workflows/check.yml@v2
