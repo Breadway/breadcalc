@@ -4,10 +4,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      publish:
-        description: "Set to false to build without publishing"
-        default: "true"
 
 permissions:
   contents: write
@@ -15,8 +11,6 @@ permissions:
 
 jobs:
   release:
-    uses: Breadway/ci/.github/workflows/release.yml@v1
+    uses: Breadway/ci/.github/workflows/release.yml@v2
     with:
       track: dev
-      publish: ${{ inputs.publish || 'true' }}
-    secrets: inherit
