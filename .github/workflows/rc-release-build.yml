@@ -4,6 +4,13 @@ on:
   push:
     tags: ['v*-rc.*']
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Beta version for a manual run (X.Y.Z-rc.N)"
+        default: ""
+      publish:
+        description: "Set to false to build without publishing"
+        default: "true"
 
 permissions:
   contents: write
@@ -14,4 +21,6 @@ jobs:
     uses: Breadway/ci/.github/workflows/release.yml@v1
     with:
       track: beta
+      version: ${{ inputs.version }}
+      publish: ${{ inputs.publish || 'true' }}
     secrets: inherit
