@@ -11,6 +11,6 @@ permissions:
 
 jobs:
   release:
-    uses: Breadway/ci/.github/workflows/release.yml@v2
+    uses: Breadway/ci/.github/workflows/release.yml@v3
     with:
       track: dev
